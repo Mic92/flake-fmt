@@ -7,7 +7,7 @@
 //!
 //! No third-party deps. The test depends on `cargo test --workspace` (or
 //! `buildRustPackage`'s default workspace build) having already produced
-//! `target/<profile>/libflake_fmt_trace.{so,dylib}` next to the test binary.
+//! `target/<profile>/libflake_fmt_trace.{so,dylib}`.
 
 use std::env;
 use std::fs;
@@ -22,15 +22,13 @@ const DYLIB_EXT: &str = if cfg!(target_os = "macos") {
     "so"
 };
 
-/// Locate the cdylib next to the test binary. cargo places workspace artifacts
-/// under `target/<profile>/`; the test binary lives at
-/// `target/<profile>/deps/<name>-<hash>`, so two `parent()` calls reach the
-/// profile dir.
+/// Locate the cdylib in the profile dir. cargo places final workspace
+/// artifacts under `target/<profile>/`, and `CARGO_BIN_EXE_<name>` points
+/// there. The path of the test binary is no guide: cargo 1.100 moved it from
+/// `target/<profile>/deps/` to `target/<profile>/build/<pkg>/<hash>/out/`.
 fn locate_shim() -> PathBuf {
-    let exe = env::current_exe().expect("test exe path");
-    let profile_dir = exe
+    let profile_dir = Path::new(env!("CARGO_BIN_EXE_trace-probe"))
         .parent()
-        .and_then(Path::parent)
         .expect("target/<profile>");
     let p = profile_dir.join(format!("libflake_fmt_trace.{DYLIB_EXT}"));
     if !p.exists() {
